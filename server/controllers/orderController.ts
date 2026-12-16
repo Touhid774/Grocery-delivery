@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { prisma } from "../config/prisma.js";
+import { inngest } from "../inngest/inngest.js";
 
 // create order
 
@@ -80,6 +81,16 @@ export const createOrder = async (req: Request, res: Response) => {
       data: { stock: { decrement: item.quantity } },
     });
   }
+  //SEND STOCK UPDATE EVENST FOR THE EATCH PRODUCT
+  for (const item of orderItems) {
+    await inngest.send({
+      name: "inventory/stock.updated",
+      data: {
+        productId: item.product,
+      },
+    });
+  }
+  await inngest.send({ name: "order/placed", data: { orderId: order.id } });
 };
 
 export const getUserOrders = async (req: Request, res: Response) => {
